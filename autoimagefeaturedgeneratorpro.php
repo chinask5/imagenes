@@ -72,6 +72,9 @@ class AutoImageFeaturedGeneratorPro {
         add_action('admin_menu', [$admin_settings, 'add_admin_menu']);
         add_action('admin_init', [$admin_settings, 'register_settings']);
         add_action('admin_enqueue_scripts', [$admin_settings, 'enqueue_admin_styles']);
+
+        // AJAX hook for API testing
+        add_action('wp_ajax_aifgp_test_api', [$admin_settings, 'handle_api_test']);
     }
     
     /**

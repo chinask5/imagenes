@@ -12,10 +12,16 @@ class AIFGP_Image_Modifier {
     /**
      * Aplicar modificaciones a la imagen
      */
-    public function apply_modifications($image_path) {
+    public function apply_modifications($image_path, $options = []) {
         if (!file_exists($image_path)) {
             return $image_path;
         }
+
+        // Opciones por defecto
+        $default_options = [
+            'allow_mirror' => true
+        ];
+        $options = array_merge($default_options, $options);
         
         $modification_level = get_option('aifgp_modification_level', 'medium');
         
@@ -50,7 +56,7 @@ class AIFGP_Image_Modifier {
         $modifications = $this->get_modifications_by_level($modification_level);
         
         // 1. Efecto espejo horizontal (50% probabilidad)
-        if ($modifications['mirror'] && rand(0, 1) === 1) {
+        if ($options['allow_mirror'] && $modifications['mirror'] && rand(0, 1) === 1) {
             $image = $this->apply_horizontal_flip($image, $width, $height);
         }
         
