@@ -12,9 +12,121 @@ class AIFGP_AI_Connector {
     private $api_key;
     private $api_provider;
     
-    public function __construct() {
-        $this->api_key = get_option('aifgp_api_key', '');
-        $this->api_provider = get_option('aifgp_api_provider', 'stable-diffusion');
+    public function __construct($api_key = null, $api_provider = null) {
+        $this->api_key = $api_key ?: get_option('aifgp_api_key', '');
+        $this->api_provider = $api_provider ?: get_option('aifgp_api_provider', 'stable-diffusion');
+    }
+
+    /**
+     * Probar conexión
+     */
+    public function test_connection() {
+        if (empty($this->api_key)) {
+            return 'API Key no configurada';
+        }
+
+        $prompt = "Test connection";
+
+        switch ($this->api_provider) {
+            case 'stable-diffusion':
+                // Check user account/balance instead of generating an image to save credits.
+                // GET https://api.stability.ai/v1/user/account
+                $api_url = 'https://api.stability.ai/v1/user/account';
+
+                $response = wp_remote_get($api_url, [
+                    'headers' => [
+                        'Authorization' => 'Bearer ' . $this->api_key
+                    ],
+                    'timeout' => 20
+                ]);
+
+                if (is_wp_error($response)) {
+                    return $response->get_error_message();
+                }
+
+                $code = wp_remote_retrieve_response_code($response);
+                if ($code !== 200) {
+                    $body = json_decode(wp_remote_retrieve_body($response), true);
+                    return isset($body['message']) ? $body['message'] : 'Error ' . $code;
+                }
+
+                return true;
+
+            case 'openai':
+                $api_url = 'https://api.openai.com/v1/images/generations';
+                $body = [
+                    'prompt' => 'test',
+                    'n' => 1,
+                    'size' => '1024x1024',
+                    'model' => 'dall-e-3' // DALL-E 3 is pricey for a test. Maybe check models list?
+                    // Checking models list is free-er.
+                ];
+                // Better to just list models to verify key?
+                // GET https://api.openai.com/v1/models
+                $response = wp_remote_get('https://api.openai.com/v1/models', [
+                    'headers' => [
+                        'Authorization' => 'Bearer ' . $this->api_key
+                    ],
+                    'timeout' => 20
+                ]);
+
+                if (is_wp_error($response)) {
+                    return $response->get_error_message();
+                }
+
+                $code = wp_remote_retrieve_response_code($response);
+                if ($code !== 200) {
+                     $body = json_decode(wp_remote_retrieve_body($response), true);
+                     return isset($body['error']['message']) ? $body['error']['message'] : 'Error ' . $code;
+                }
+
+                return true;
+
+            case 'replicate':
+                 // List predictions or account info?
+                 // GET https://api.replicate.com/v1/account
+                 $response = wp_remote_get('https://api.replicate.com/v1/account', [
+                    'headers' => [
+                        'Authorization' => 'Token ' . $this->api_key
+                    ],
+                    'timeout' => 20
+                 ]);
+
+                 if (is_wp_error($response)) {
+                    return $response->get_error_message();
+                }
+
+                $code = wp_remote_retrieve_response_code($response);
+                if ($code !== 200) {
+                    // Try to parse detail
+                    $body = wp_remote_retrieve_body($response);
+                    return 'Error ' . $code . ' ' . $body;
+                }
+
+                return true;
+
+            case 'huggingface':
+                // Check user info
+                // GET https://huggingface.co/api/whoami-v2
+                $response = wp_remote_get('https://huggingface.co/api/whoami-v2', [
+                    'headers' => [
+                        'Authorization' => 'Bearer ' . $this->api_key
+                    ],
+                    'timeout' => 20
+                ]);
+
+                if (is_wp_error($response)) {
+                    return $response->get_error_message();
+                }
+                 $code = wp_remote_retrieve_response_code($response);
+                if ($code !== 200) {
+                    return 'Error ' . $code;
+                }
+                return true;
+
+            default:
+                return 'Proveedor no reconocido';
+        }
     }
     
     /**
