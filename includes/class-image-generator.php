@@ -42,6 +42,7 @@ class AIFGP_Image_Generator {
         $image_path = null;
         
         // Intentar generar con IA si está habilitado
+        $is_fallback = false;
         if ($enable_ai === '1') {
             $ai_connector = new AIFGP_AI_Connector();
             $image_path = $ai_connector->generate_image($post_title, $post_id);
@@ -50,6 +51,7 @@ class AIFGP_Image_Generator {
         // Si la IA falló o está deshabilitada, usar fallback
         if (!$image_path || !file_exists($image_path)) {
             $image_path = $this->generate_fallback_image($post_title, $post_id);
+            $is_fallback = true;
         }
         
         // Si no se pudo generar ninguna imagen, salir
@@ -61,7 +63,11 @@ class AIFGP_Image_Generator {
         // Aplicar modificaciones anti-duplicación
         if (get_option('aifgp_enable_modifications', '1') === '1') {
             $modifier = new AIFGP_Image_Modifier();
-            $image_path = $modifier->apply_modifications($image_path);
+            // Desactivar espejo si es fallback (porque tiene texto)
+            $mod_options = [
+                'allow_mirror' => !$is_fallback
+            ];
+            $image_path = $modifier->apply_modifications($image_path, $mod_options);
         }
         
         // Adjuntar la imagen al post
@@ -78,11 +84,13 @@ class AIFGP_Image_Generator {
         // Crear imagen
         $image = imagecreatetruecolor($width, $height);
         
-        // Crear degradado
+        // Crear degradado (usando colores más brillantes)
         for ($i = 0; $i < $height; $i++) {
-            $r = 45 + ($i / $height) * 30;
-            $g = 52 + ($i / $height) * 40;
-            $b = 71 + ($i / $height) * 50;
+            // Mejor: Start #3498db -> End #8e44ad
+            $r = intval(52 + ($i / $height) * (142 - 52));
+            $g = intval(152 + ($i / $height) * (68 - 152));
+            $b = intval(219 + ($i / $height) * (173 - 219));
+
             $color = imagecolorallocate($image, $r, $g, $b);
             imagefilledrectangle($image, 0, $i, $width, $i + 1, $color);
         }
